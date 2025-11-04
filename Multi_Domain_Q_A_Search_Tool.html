@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knowledge Portal AI</title>
+    <style>
+        /* CSS RESET & VARIABLES - MODERN PROFESSIONAL REVISION */
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        :root {
+            --color-bg-dark: #1e1e2f; /* Deep Charcoal Blue */
+            --color-bg-medium: #2a2a40; /* Slightly Lighter Surface */
+            --color-surface-dark: #3a3a50; /* Message/Card Background */
+            --color-surface-light: #505070; /* Border/Divider */
+            --color-primary-accent: #5e72e4; /* Professional Indigo Blue */
+            --color-primary-hover: #7b90f7; /* Lighter Blue on hover */
+            --color-text-light: #f0f0f5; /* Off-White Text */
+            --color-text-dim: #a0a0b0; /* Subtle Gray Text */
+            --color-user: #008cff; /* Clean User Blue */
+            --color-bot: #3a3a50; /* Bot Message Background */
+            --color-correction: #e91e63; /* Deep Pink for notice */
+            --color-fuzzy-match: #00bcd4; /* Cyan for success */
+            --color-suggestion-bg: #4a4a60; /* Suggestion card */
+            --spacing-unit: 8px;
+            --border-radius-lg: 12px;
+            --border-radius-sm: 8px;
+            
+            /* Font Stack for Modern Look */
+            --font-stack-modern: 'Inter', 'Roboto', 'Segoe UI', 'Helvetica Neue', sans-serif;
+        }
+
+        /* Base Layout and Container Setup */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: var(--font-stack-modern); 
+            background-color: var(--color-bg-dark); 
+            color: var(--color-text-light);
+            transition: background-color 0.3s;
+        }
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            max-width: 800px; /* Slightly wider */
+            height: 100vh;
+            margin: 0 auto;
+            background-color: var(--color-bg-medium); 
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5); /* Subtle depth */
+            border-radius: 4px; 
+            overflow: hidden;
+        }
+
+        /* Header Styling */
+        header {
+            display: flex;
+            align-items: center;
+            padding: calc(var(--spacing-unit) * 3) calc(var(--spacing-unit) * 4); 
+            background-color: var(--color-surface-dark); 
+            color: var(--color-text-light);
+            border-bottom: 1px solid var(--color-surface-light);
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+        header .logo {
+            color: var(--color-primary-accent);
+            font-size: 1.2em;
+            margin-right: 15px;
+        }
+        header h1 {
+            margin: 0;
+            font-size: 1em;
+            font-weight: 500;
+        }
+
+
+        /* Conversation Area (Scrollable) */
+        #conversationHistory {
+            flex-grow: 1;
+            padding: calc(var(--spacing-unit) * 4);
+            overflow-y: auto;
+            background-color: var(--color-bg-medium); 
+            padding-bottom: calc(var(--spacing-unit) * 12); 
+            scroll-behavior: smooth;
+        }
+        
+        /* Message Bubbles - Modern Card Style */
+        .message {
+            max-width: 85%; 
+            margin: var(--spacing-unit) 0;
+            padding: 15px 20px;
+            border-radius: var(--border-radius-lg); 
+            word-wrap: break-word;
+            line-height: 1.6;
+            display: block; 
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease-out;
+        }
+        .user-message {
+            background-color: var(--color-user); 
+            color: white;
+            margin-left: auto;
+            text-align: left; 
+            border-bottom-right-radius: var(--border-radius-sm); /* Tail effect */
+        }
+        .bot-message {
+            background-color: var(--color-bot); 
+            color: var(--color-text-light);
+            margin-right: auto;
+            border: 1px solid var(--color-surface-light);
+            border-bottom-left-radius: var(--border-radius-sm); /* Tail effect */
+        }
+        
+        .bot-message.fuzzy-match-success {
+            border: 1px solid var(--color-fuzzy-match); 
+        }
+
+        .bot-message .q-text { 
+            font-weight: 600; 
+            color: var(--color-primary-accent); 
+            margin-bottom: 5px; 
+            display: block; 
+            font-size: 0.95em;
+        }
+        .bot-message .a-text { 
+            color: var(--color-text-light); 
+            display: block; 
+            margin-top: 5px;
+        }
+        
+        /* Notices and Suggestions */
+        .correction-notice {
+            font-size: 0.85em;
+            color: var(--color-correction);
+            font-style: italic;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--color-surface-light);
+        }
+        .fuzzy-success-notice {
+            font-size: 0.85em;
+            color: var(--color-fuzzy-match);
+            font-style: italic;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed var(--color-surface-light);
+        }
+        
+        /* Suggestion Button Container and Button Style */
+        .suggestion-buttons-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .suggestion-button {
+            background-color: var(--color-suggestion-bg);
+            color: var(--color-text-light);
+            border: none;
+            padding: 12px 15px;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            text-align: left;
+            font-size: 0.9em;
+            transition: background-color 0.2s, transform 0.1s;
+            display: flex;
+            align-items: center;
+            font-family: var(--font-stack-modern);
+        }
+        .suggestion-button:hover {
+            background-color: var(--color-surface-light);
+        }
+        .suggestion-button::before {
+            content: "→"; 
+            margin-right: 10px;
+            font-size: 1.2em;
+            color: var(--color-primary-accent);
+            font-weight: 700;
+        }
+
+        /* === WELCOME SCREEN STYLES MODERNIZED === */
+        .welcome-view {
+            text-align: center;
+            padding: 60px 20px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .welcome-view h2 {
+            font-size: 2.5em;
+            color: var(--color-primary-accent);
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        .welcome-view p {
+            font-size: 1.1em;
+            color: var(--color-text-dim);
+            margin-bottom: 40px;
+            max-width: 550px;
+            line-height: 1.6;
+        }
+        .welcome-icon {
+            font-size: 4em;
+            color: var(--color-primary-accent);
+            margin-bottom: 30px;
+            line-height: 1;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            background-color: #38c172; /* Success green */
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        /* Starter Questions (Modern Pills) */
+        .starter-questions-container {
+            display: flex; 
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            max-width: 600px;
+            width: 100%;
+            margin-top: 20px;
+        }
+        .starter-question-btn {
+            background-color: var(--color-surface-dark);
+            color: var(--color-text-light);
+            border: 1px solid var(--color-surface-light);
+            padding: 12px 20px;
+            border-radius: 25px; /* Pill shape */
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.9em;
+            font-weight: 500;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        .starter-question-btn:hover {
+            background-color: var(--color-bg-medium);
+            border-color: var(--color-primary-accent);
+        }
+        
+        /* Input Bar (Fixed to Bottom) */
+        .input-bar {
+            position: fixed; 
+            bottom: 0;
+            width: 100%;
+            padding: calc(var(--spacing-unit) * 2);
+            background-color: var(--color-surface-dark); 
+            border-top: 1px solid var(--color-surface-light);
+            display: flex;
+            box-sizing: border-box;
+            max-width: 800px; 
+            margin: 0 auto;
+            transition: opacity 0.3s;
+        }
+
+        /* Style for disabled input bar */
+        .input-bar.disabled {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        #queryInput {
+            flex-grow: 1;
+            padding: 14px 20px;
+            border: 1px solid var(--color-surface-light);
+            border-radius: var(--border-radius-lg);
+            font-size: 16px;
+            margin-right: calc(var(--spacing-unit) * 1.5);
+            background-color: var(--color-bg-medium);
+            color: var(--color-text-light);
+            transition: border-color 0.3s, box-shadow 0.3s;
+            font-family: var(--font-stack-modern);
+        }
+        #queryInput:focus { 
+            border-color: var(--color-primary-accent); 
+            outline: none; 
+            box-shadow: 0 0 0 3px rgba(94, 114, 228, 0.5); /* Blue glow focus */
+        } 
+        
+        .send-button {
+            padding: 14px 22px;
+            border: none;
+            border-radius: var(--border-radius-lg);
+            background-color: var(--color-primary-accent); 
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: background-color 0.2s, transform 0.1s;
+            font-family: var(--font-stack-modern);
+        }
+        .send-button:hover { 
+            background-color: var(--color-primary-hover); 
+        }
+        
+        /* Bot is thinking message */
+        .thinking-message {
+            background-color: var(--color-surface-dark); 
+            color: var(--color-text-dim);
+            padding: 10px 18px;
+            border-radius: var(--border-radius-lg);
+            width: fit-content;
+            margin-bottom: var(--spacing-unit);
+            font-style: italic;
+            animation: typing 1.5s infinite steps(3, end);
+        }
+        .thinking-message::after {
+            content: '...';
+            display: inline-block;
+            overflow: hidden;
+            vertical-align: bottom;
+            width: 1em;
+            text-align: left;
+        }
+        @keyframes typing {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+        
+        /* Style for fun facts */
+        .fun-fact-message {
+            background-color: var(--color-surface-dark); 
+            color: var(--color-text-light);
+            margin-right: auto;
+            border: 1px solid var(--color-surface-light);
+            border-radius: var(--border-radius-lg);
+            max-width: 85%; 
+            margin: var(--spacing-unit) 0;
+            padding: 15px 20px;
+            font-style: italic;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        .fun-fact-message .q-text {
+            color: #ffb300; /* Amber for facts */
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <header role="banner">
+        <div class="logo">K.P.</div>
+        <h1>Knowledge Portal AI - Search</h1>
+    </header>
+
+    <div id="conversationHistory" role="log" aria-live="polite">
+        <div id="statusMessage" class="status-message loading">Initializing Knowledge Base...</div>
+    </div>
+    
+    <div class="input-bar disabled" role="form" id="inputBar">
+        <label for="queryInput" class="sr-only"></label>
+        <input 
+            type="text" 
+            id="queryInput" 
+            placeholder="Initializing modules..." 
+            onkeyup="handleQueryInput(event)"
+            spellcheck="true"
+            autocorrect="on"
+            aria-label="Chat input field"
+            tabindex="-1"
+            disabled
+        >
+        <button class="send-button" onclick="searchFromButton()" aria-label="Send message" tabindex="-1" disabled>Send</button>
+    </div>
+
+</div>
+
+<script>
+// --- Knowledge Base File List ---
+const filesToLoad = [
+    'Q&A_Arithmetic_200.json', 
+    'Q&A_Massive_Casual_Sample.json',
+    'Q&A_Numbers_200.json',
+    'Q&A_Quadruple_Casual_Sample.json',
+    'Q&A_Quintuple_Casual_Sample.json',
+    'Jokes.json',
+    'Q&A_Baking_Recipes_300.json',
+    'Fun_Facts_200.json' 
+];
+// --------------------------------------------------------------------
+// --- Stop Words List for Better Fuzzy Matching (No Change) ---
+const STOP_WORDS = new Set([
+    'a', 'an', 'the', 'is', 'are', 'was', 'were', 'of', 'in', 'on', 'at', 
+    'to', 'for', 'with', 'and', 'but', 'or', 'what', 'where', 'when', 
+    'why', 'how', 'which', 'who', 'does', 'do', 'be', 'can', 'it', 'from',
+    'i', 'you', 'me', 'my', 'your', 'we', 'our', 'by'
+]);
+
+// --- FUZZY MATCH CONSTANTS (No Change) ---
+const LEVENSHTEIN_WEIGHT = 0.7;
+const TRIGRAM_WEIGHT = 0.3;
+
+const HIGH_MATCH_SCORE_THRESHOLD = 0.85; 
+const SUGGESTION_THRESHOLD = 0.55; 
+// --------------------------------------------------------------------
+// --- EMOJI MAP (No Change) ---
+const SIMPLE_EMOJI_MAP = {
+    // Animals
+    'dog': '🐕', 'puppy': '🐶', 'cat': '🐈', 'kitten': '🐱', 'bird': '🐦', 'fish': '🐠', 
+    'snake': '🐍', 'horse': '🐎', 'lion': '🦁', 'tiger': '🐅', 'elephant': '🐘', 'bear': '🐻',
+    'monkey': '🐒', 'spider': '🕷️', 'bug': '🐛', 'bee': '🐝', 'cow': '🐄', 'pig': '🐷', 
+    'sheep': '🐑', 'chicken': '🐔', 'whale': '🐳', 'dolphin': '🐬', 'animal': '🐾', 'mammal': '🦍',
+    'zebra': '🦓', 'rabbit': '🐇', 'mouse': '🐁', 'frog': '🐸', 'turtle': '🐢', 'shark': '🦈',
+    'fox': '🦊', 'wolf': '🐺', 'deer': '🦌', 'owl': '🦉', 'duck': '🦆', 'seal': '🦭',
+    'camel': '🐪', 'goat': '🐐', 'parrot': '🦜', 'pigeon': '🕊️', 'rhino': '🦏', 'giraffe': '🦒',
+    'skunk': '🦨', 'otter': '🦦', 'badger': '🦡', 'bat': '🦇', 'boar': '🐗', 'llama': '🦙',
+    
+    // Food & Cooking
+    'food': '🍔', 'eat': '🍴', 'recipe': '📝', 'baking': '🎂', 'cook': '👩‍🍳', 'fruit': '🍎', 
+    'vegetable': '🥕', 'pizza': '🍕', 'coffee': '☕', 'tea': '🍵', 'milk': '🥛', 'bread': '🍞', 
+    'sugar': '🍬', 'salt': '🧂', 'meat': '🥩', 'bacon': '🥓', 'cake': '🍰', 'drink': '🥤',
+    'cheese': '🧀', 'wine': '🍷', 'beer': '🍺', 'egg': '🥚', 'ice': '🍦', 'soup': '🍲', 
+    'spicy': '🌶️', 'hot': '🔥', 'sweet': '🍯', 'cookie': '🍪', 'donut': '🍩', 'sushi': '🍣',
+    'rice': '🍚', 'noodles': '🍜', 'pie': '🥧', 'taco': '🌮', 'popcorn': '🍿', 'salad': '🥗',
+    'sandwich': '🥪', 'curry': '🍛', 'chocolate': '🍫', 'candy': '🍭', 'butter': '🧈',
+    
+    // Places & Geography
+    'usa': '🇺🇸', 'france': '🇫🇷', 'capital': '🏛️', 'city': '🏙️', 'mountain': '⛰️', 'ocean': '🌊', 
+    'river': '🏞️', 'country': '🗺️', 'world': '🌍', 'earth': '🌎', 'house': '🏠', 'building': '🏢',
+    'pyramid': '🗿', 'tower': '🗼', 'japan': '🇯🇵', 'asia': '🌏', 'africa': '🦁', 'europe': '🇪🇺',
+    'north': '⬆️', 'south': '⬇️', 'east': '➡️', 'west': '⬅️', 'desert': '🌵', 'forest': '🌲',
+    'island': '🏝️', 'school': '🏫', 'hospital': '🏥', 'bank': '🏦', 'park': '🌳', 'church': '⛪',
+    'mosque': '🕌', 'temple': '🕍', 'factory': '🏭', 'bridge': '🌉', 'road': '🛣️', 'beach': '🏖️',
+    'circus': '🎪',
+    
+    // Science, Math & Abstract
+    'math': '🧮', 'number': '🔢', 'science': '🔬', 'time': '⏰', 'book': '📚', 'question': '❓', 
+    'fact': '💡', 'idea': '🧠', 'light': '✨', 'sound': '🔊', 'money': '💰', 'job': '💼', 
+    'work': '⚙️', 'computer': '💻', 'space': '🚀', 'star': '⭐', 'atom': '⚛️', 'energy': '⚡',
+    'power': '🔌', 'data': '💾', 'code': '💻', 'law': '⚖️', 'theory': '🧪', 'history': '📜',
+    'future': '🔮', 'past': '⏳', 'speed': '💨', 'distance': '📏', 'weight': '⚖️', 'test': '📝',
+    'chemical': '⚗️', 'dna': '🧬', 'telescope': '🔭', 'microscope': '🦠', 'equation': '➗',
+    'plus': '➕', 'minus': '➖', 'multiply': '✖️', 'divide': '➗',
+    
+    // Actions & Concepts (Emotions, Verbs, Colors)
+    'walk': '🚶', 'run': '🏃', 'sleep': '😴', 'write': '✍️', 'read': '📖', 'happy': '😊', 
+    'sad': '😢', 'joke': '😂', 'funny': '🤣', 'color': '🎨', 'blue': '💙', 'red': '❤️', 
+    'green': '💚', 'yellow': '💛', 'black': '🖤', 'white': '🤍', 'love': '💖', 'anger': '😠',
+    'help': '🤝', 'thanks': '🙏', 'music': '🎶', 'sing': '🎤', 'dance': '💃', 'party': '🎉',
+    'celebrate': '🥳', 'win': '🏆', 'lose': '😭', 'stop': '🛑', 'go': '▶️', 'cry': '😥',
+    'shout': '🗣️', 'listen': '👂', 'look': '👀', 'think': '🤔', 'dream': '💭',
+    
+    // Weather & Nature
+    'sun': '☀️', 'rain': '🌧️', 'snow': '❄️', 'wind': '🌬️', 'cloud': '☁️', 'storm': '⛈️',
+    'weather': '🌤️', 'hot': '🌡️', 'cold': '🥶', 'plant': '🌱', 'tree': '🌳', 'flower': '🌸',
+    'fire': '🔥', 'water': '💧', 'air': '💨', 'wave': '🌊', 'leaf': '🍁', 'seed': '🌰',
+    'volcano': '🌋', 'rainbow': '🌈', 'moon': '🌕', 'star': '🌟', 'earthquake': ' shaking',
+    
+    // Tools, Vehicles & Sports
+    'car': '🚗', 'truck': '🚚', 'plane': '✈️', 'train': '🚂', 'boat': '⛵', 'bike': '🚲',
+    'tool': '🛠️', 'hammer': '🔨', 'screw': '🔩', 'key': '🔑', 'lock': '🔒', 'phone': '📱',
+    'ball': '⚽', 'sport': '🏅', 'game': '🎮', 'football': '🏈', 'basketball': '🏀',
+    'soccer': '⚽', 'tennis': '🎾', 'golf': '⛳', 'swim': '🏊', 'jump': '🤸', 'camera': '📷',
+    'watch': '⌚', 'gift': '🎁', 'box': '📦', 'map': '🗺️', 'ticket': '🎫', 'flag': '🏳️',
+    'helicopter': '🚁', 'ship': '🚢', 'bus': '🚌', 'motorcycle': '🏍️', 'rocket': '🚀',
+    'axe': '🪓', 'saw': '🪚', 'wrench': '🔧', 'wire': '🔗', 'battery': '🔋', 'magnet': '🧲',
+    'trophy': '🏆', 'medal': '🥇', 'mask': '😷',
+    
+    // Medical, Clothing & Geometry (New Categories)
+    'doctor': '🩺', 'nurse': '⚕️', 'hospital': '🏥', 'pill': '💊', 'syringe': '💉', 'bandaid': '🩹',
+    'heart': '❤️', 'brain': '🧠', 'bone': '🦴', 'stomach': ' желудок', 'health': '🧘',
+    
+    'shirt': '👕', 'dress': '👗', 'jeans': '👖', 'shoe': '👞', 'hat': '👒', 'glove': '🧤',
+    'scarf': '🧣', 'ring': '💍', 'sunglasses': '🕶️',
+    
+    'circle': '⚪', 'square': '🟫', 'triangle': '🔺', 'line': '〰️', 'point': '📍', 'area': '📐',
+    
+    // Office & Stationary
+    'paper': '📄', 'pen': '🖊️', 'pencil': '✏️', 'scissors': '✂️', 'glue': '🧴', 'calendar': '🗓️',
+    'folder': '📁', 'mail': '📧', 'stamp': '📮', 'chart': '📊', 'graph': '📈'
+};
+// --------------------------------------------------------------------
+
+
+    let allQandA = {};
+    let jokeList = []; 
+    let funFactsList = []; 
+    let uniqueQuestions = new Set();
+    let questionKeys = [];
+    let dictionary = new Set(); 
+    
+    // --- Session History Tracker (No Change) ---
+    const sessionHistory = {
+        lastSource: null, 
+        lastAnswerKey: null, 
+        lastQAIndex: -1 
+    };
+
+    const statusMessageElement = document.getElementById('statusMessage');
+    const conversationHistory = document.getElementById('conversationHistory');
+    const queryInput = document.getElementById('queryInput');
+    const inputBar = document.getElementById('inputBar');
+    const sendButton = inputBar.querySelector('.send-button');
+    
+    // --- UI Control Functions (Updated placeholders) ---
+
+    function enableUI() {
+        inputBar.classList.remove('disabled');
+        queryInput.removeAttribute('disabled');
+        queryInput.removeAttribute('tabindex');
+        queryInput.setAttribute('placeholder', 'Ask a question, or type "Joke" / "Fact"...');
+        sendButton.removeAttribute('disabled');
+        sendButton.removeAttribute('tabindex');
+        queryInput.focus();
+    }
+
+    function disableUI() {
+        inputBar.classList.add('disabled');
+        queryInput.setAttribute('disabled', 'disabled');
+        queryInput.setAttribute('tabindex', '-1');
+        queryInput.setAttribute('placeholder', 'Initializing modules...');
+        sendButton.setAttribute('disabled', 'disabled');
+        sendButton.setAttribute('tabindex', '-1');
+    }
+    
+    // --- Utility Functions (No Change) ---
+    function levenshteinDistance(s1, s2) {
+        s1 = s1.toLowerCase().trim();
+        s2 = s2.toLowerCase().trim();
+        const dp = Array(s1.length + 1).fill(null).map(() => Array(s2.length + 1).fill(null));
+        for (let i = 0; i <= s1.length; i++) { dp[i][0] = i; }
+        for (let j = 0; j <= s2.length; j++) { dp[0][j] = j; }
+
+        for (let i = 1; i <= s1.length; i++) {
+            for (let j = 1; j <= s2.length; j++) {
+                const cost = (s1[i - 1] === s2[j - 1]) ? 0 : 1;
+                dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+            }
+        }
+        return dp[s1.length][s2.length];
+    }
+    
+    function generateTrigrams(s) {
+        s = ' ' + s.toLowerCase().replace(/[^a-z0-9\s]/g, '') + ' ';
+        const trigrams = new Set();
+        for (let i = 0; i <= s.length - 3; i++) {
+            trigrams.add(s.substring(i, i + 3));
+        }
+        return trigrams;
+    }
+
+    function calculateTrigramScore(s1, s2) {
+        const trigrams1 = generateTrigrams(s1);
+        const trigrams2 = generateTrigrams(s2);
+        
+        if (trigrams1.size === 0 && trigrams2.size === 0) return 1.0;
+        if (trigrams1.size === 0 || trigrams2.size === 0) return 0.0;
+        
+        let intersection = 0;
+        for (const trigram of trigrams1) {
+            if (trigrams2.has(trigram)) {
+                intersection++;
+            }
+        }
+        
+        const union = trigrams1.size + trigrams2.size - intersection;
+        
+        return intersection / union;
+    }
+
+
+    function cleanAndFilterQuery(text) {
+        const words = text.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/);
+        const filteredWords = words.filter(word => word.length > 0 && !STOP_WORDS.has(word));
+        return filteredWords.join(' ');
+    }
+
+    function calculateMatchScore(s1, s2) {
+        if (!s1 || !s2) return 0;
+        
+        const cleanQuery1 = cleanAndFilterQuery(s1);
+        const cleanQuery2 = cleanAndFilterQuery(s2);
+
+        if (cleanQuery1.length === 0 || cleanQuery2.length === 0) return 0;
+        
+        const dist = levenshteinDistance(cleanQuery1, cleanQuery2);
+        const maxLength = Math.max(cleanQuery1.length, cleanQuery2.length);
+        const levenshteinScore = (maxLength - dist) / maxLength;
+        
+        const trigramScore = calculateTrigramScore(s1, s2);
+        
+        const finalScore = (levenshteinScore * LEVENSHTEIN_WEIGHT) + (trigramScore * TRIGRAM_WEIGHT);
+        
+        return Math.min(1.0, Math.max(0.0, finalScore)); 
+    }
+    
+    function correctSpelling(query) {
+        const words = query.split(/\s+/);
+        let correctedWords = [];
+        let wasCorrected = false;
+        
+        const getCorrectionThreshold = (word) => word.length <= 4 ? 1 : 2;
+
+        for (const word of words) {
+            const cleanWord = word.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (cleanWord.length === 0) {
+                correctedWords.push(word);
+                continue;
+            }
+
+            if (dictionary.has(cleanWord)) {
+                correctedWords.push(word);
+                continue;
+            }
+
+            let bestMatch = word;
+            let minDistance = Infinity;
+            const threshold = getCorrectionThreshold(cleanWord);
+
+            for (const correctWord of dictionary) {
+                const distance = levenshteinDistance(cleanWord, correctWord);
+
+                if (distance <= threshold && distance < minDistance) {
+                    minDistance = distance;
+                    bestMatch = correctWord; 
+                }
+            }
+
+            if (minDistance <= threshold && minDistance > 0) {
+                const newWord = word.replace(cleanWord, bestMatch); 
+                correctedWords.push(newWord);
+                wasCorrected = true;
+            } else {
+                correctedWords.push(word);
+            }
+        }
+
+        const correctedQuery = correctedWords.join(' ');
+        const correctionInfo = wasCorrected ? correctedQuery : ''; 
+
+        return { correctedQuery, wasCorrected, correctionInfo };
+    }
+
+    /**
+     * Scans text for keywords and inserts the emoji, ensuring no duplicate emojis in the same message.
+     */
+    function addEmojisToText(text) {
+        let replacementCount = 0;
+        const MAX_EMOJIS = 10; 
+        const usedEmojisInMessage = new Set(); 
+
+        const sortedKeywords = Object.keys(SIMPLE_EMOJI_MAP).sort((a, b) => b.length - a.length);
+
+        let newText = text;
+
+        for (const keyword of sortedKeywords) {
+            const emoji = SIMPLE_EMOJI_MAP[keyword];
+            
+            if (usedEmojisInMessage.has(emoji)) continue;
+
+            const regex = new RegExp(`\\b(${keyword})\\b`, 'gi');
+
+            newText = newText.replace(regex, (match) => {
+                if (replacementCount >= MAX_EMOJIS || usedEmojisInMessage.has(emoji)) {
+                    return match; 
+                }
+                
+                usedEmojisInMessage.add(emoji);
+                replacementCount++;
+                
+                return `${match}${emoji}`; 
+            });
+            
+            if (replacementCount >= MAX_EMOJIS) break;
+        }
+
+        return newText;
+    }
+
+    
+    // --- Joke Function (No Functional Change) ---
+    function getRandomJoke() {
+        if (jokeList.length === 0) {
+            addBotResponse('Joke Time:', 'Sorry, the joke book seems to be empty!');
+            return;
+        }
+        
+        const availableJokes = jokeList.filter(j => j !== sessionHistory.lastAnswerKey);
+        const listToUse = availableJokes.length > 0 ? availableJokes : jokeList;
+
+        const randomIndex = Math.floor(Math.random() * listToUse.length);
+        let joke = listToUse[randomIndex];
+        
+        joke = addEmojisToText(joke); 
+
+        addBotResponse('Joke Time:', joke);
+        sessionHistory.lastSource = 'joke';
+        sessionHistory.lastAnswerKey = joke; 
+        sessionHistory.lastQAIndex = -1; 
+    }
+    
+    // --- Fun Fact Function (No Functional Change) ---
+    function getRandomFunFact() {
+        if (funFactsList.length === 0) {
+            addBotResponse('Fun Fact:', 'I seem to have run out of fun facts!');
+            return;
+        }
+        
+        const availableFacts = funFactsList.filter(f => f !== sessionHistory.lastAnswerKey);
+        const listToUse = availableFacts.length > 0 ? availableFacts : funFactsList;
+        
+        const randomIndex = Math.floor(Math.random() * listToUse.length);
+        let fact = listToUse[randomIndex]; 
+        
+        fact = addEmojisToText(fact);
+        
+        addFunFact(fact); 
+        sessionHistory.lastSource = 'fact';
+        sessionHistory.lastAnswerKey = fact; 
+        sessionHistory.lastQAIndex = -1; 
+    }
+    
+    // --- Message Rendering Functions (Updated text prefixes for modern look) ---
+
+    function scrollToBottom() {
+        conversationHistory.scrollTop = conversationHistory.scrollHeight;
+    }
+    
+    let thinkingMessageElement = null;
+    function showThinkingMessage() {
+        if (thinkingMessageElement) return;
+        thinkingMessageElement = document.createElement('div');
+        thinkingMessageElement.className = 'thinking-message';
+        thinkingMessageElement.textContent = 'AI is generating response';
+        conversationHistory.appendChild(thinkingMessageElement);
+        scrollToBottom();
+    }
+    function hideThinkingMessage() {
+        if (thinkingMessageElement) {
+            thinkingMessageElement.remove();
+            thinkingMessageElement = null;
+        }
+    }
+
+    function addUserMessage(query) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message user-message';
+        messageDiv.textContent = query; 
+        conversationHistory.appendChild(messageDiv);
+        scrollToBottom();
+    }
+
+    function addBotResponse(question, answer, correctionInfo = '', isFuzzySuccess = false, qaIndex = -1) {
+        hideThinkingMessage();
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message bot-message';
+        
+        if (isFuzzySuccess) {
+            messageDiv.classList.add('fuzzy-match-success');
+        }
+
+        messageDiv.innerHTML = `<span class="q-text">Q: ${question}</span><span class="a-text">A: ${answer}</span>`; 
+        
+        if (correctionInfo) {
+            messageDiv.innerHTML += `<div class="correction-notice">Spelling correction applied: Found answer using: *${correctionInfo}*</div>`; 
+        }
+        if (isFuzzySuccess) {
+            const scoreDisplay = isFuzzySuccess.toFixed(2);
+            messageDiv.innerHTML += `<div class="fuzzy-success-notice">Match Score: ${scoreDisplay} (High Confidence Fuzzy Match)</div>`;
+        }
+
+        conversationHistory.appendChild(messageDiv);
+        scrollToBottom();
+        
+        if (qaIndex !== -1) {
+            sessionHistory.lastSource = 'qa';
+            sessionHistory.lastAnswerKey = question; 
+            sessionHistory.lastQAIndex = qaIndex; 
+        }
+    }
+    
+    function addFunFact(fact) {
+        hideThinkingMessage();
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'fun-fact-message';
+        messageDiv.innerHTML = `<span class="q-text">Fun Fact:</span><span class="a-text">${fact}</span>`; 
+        conversationHistory.appendChild(messageDiv);
+        scrollToBottom();
+    }
+    
+    function addBotSuggestions(suggestions, originalQuery, correctionInfo = '') {
+        hideThinkingMessage();
+        sessionHistory.lastSource = null; 
+        sessionHistory.lastAnswerKey = null;
+        sessionHistory.lastQAIndex = -1;
+
+        const messageDiv = document.createElement('div');
+        messageDiv.className = 'message bot-message';
+        
+        let textContent = `<span class="q-text">Query Not Found: "${originalQuery}"</span>`;
+        textContent += `<span class="a-text">Did you mean one of the following? (Click a card to search)</span>`;
+        
+        const buttonContainer = document.createElement('div');
+        buttonContainer.className = 'suggestion-buttons-container';
+        
+        suggestions.forEach((suggestion) => {
+            const button = document.createElement('button');
+            button.className = 'suggestion-button';
+            button.textContent = suggestion.question;
+            button.onclick = () => useSuggestedQuestion(suggestion.question); 
+            buttonContainer.appendChild(button);
+        });
+        
+        messageDiv.innerHTML = textContent;
+        messageDiv.appendChild(buttonContainer);
+        
+        if (correctionInfo) {
+            const correctionDiv = document.createElement('div');
+            correctionDiv.className = 'correction-notice';
+            correctionDiv.innerHTML = `Spelling correction attempted: Used: *${correctionInfo}* but found no match.</div>`; 
+            messageDiv.appendChild(correctionDiv);
+        }
+
+        conversationHistory.appendChild(messageDiv);
+        scrollToBottom();
+    }
+    
+    // --- Welcome View Functions (MODIFIED FILTER) ---
+
+    function createWelcomeView(starters) {
+        conversationHistory.innerHTML = '';
+        
+        const welcomeDiv = document.createElement('div');
+        welcomeDiv.className = 'welcome-view';
+        
+        welcomeDiv.innerHTML = `
+            <div class="welcome-icon">🧠</div> 
+            <div class="status-badge">ONLINE</div>
+            <h2>Knowledge Portal AI</h2>
+            <p>Your centralized access to our curated Q&A knowledge base. Ask any question below, or use the quick access links for jokes and facts.</p>
+            `;
+        
+        const starterContainer = document.createElement('div');
+        starterContainer.className = 'starter-questions-container';
+
+        // *** THIS IS THE MODIFIED FILTER: KEEP ONLY JOKE AND FUN FACT ***
+        const filteredStarters = starters.filter(s => 
+            s.toLowerCase().includes('joke') || s.toLowerCase().includes('fun fact')
+        );
+
+        filteredStarters.forEach(starter => {
+            const button = document.createElement('button');
+            button.className = 'starter-question-btn';
+            button.textContent = starter;
+            button.onclick = () => useStarterQuestion(starter);
+            starterContainer.appendChild(button);
+        });
+
+        welcomeDiv.appendChild(starterContainer);
+        
+        conversationHistory.appendChild(welcomeDiv);
+        scrollToBottom();
+    }
+    
+    function useStarterQuestion(starterQuery) {
+        addUserMessage(starterQuery);
+        showThinkingMessage();
+        
+        const welcomeView = conversationHistory.querySelector('.welcome-view');
+        if(welcomeView) {
+            welcomeView.remove();
+        }
+
+        setTimeout(() => {
+            performSearch(starterQuery);
+        }, 100);
+        
+        queryInput.value = '';
+        queryInput.blur(); 
+    }
+
+
+    // --- Core Logic: Knowledge Base Loading (No Change) ---
+
+    async function loadKnowledgeBase() {
+        disableUI();
+        console.log("Starting knowledge base load...");
+        let totalEntries = 0; 
+
+        try {
+            let failedFiles = [];
+
+            const promises = filesToLoad.map(file => 
+                fetch(file)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Failed to fetch ${file} (Status ${response.status})`);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    
+                    if (file.includes('Jokes.json') && data.Jokes && Array.isArray(data.Jokes)) {
+                        jokeList = data.Jokes; 
+                        return; 
+                    }
+                    
+                    if (file.includes('Fun_Facts_200.json') && Array.isArray(data)) {
+                        funFactsList = data;
+                        return;
+                    }
+
+                    for (const question in data) {
+                        if (typeof question === 'string' && question.trim() !== '' && !uniqueQuestions.has(question)) {
+                            allQandA[question] = data[question];
+                            uniqueQuestions.add(question);
+                            totalEntries++;
+
+                            const words = question.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/);
+                            words.forEach(word => {
+                                if (word.length > 1) {
+                                    dictionary.add(word);
+                                }
+                            });
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error(`Error loading file ${file}:`, error);
+                    failedFiles.push(file.split('/').pop()); 
+                })
+            );
+
+            await Promise.all(promises);
+            
+            questionKeys = Object.keys(allQandA); 
+            
+            if (totalEntries === 0) {
+                console.error(`CRITICAL ERROR: Loaded 0 Q&A entries. Failed files: ${failedFiles.join(', ')}`);
+                enableUI(); 
+            } else {
+                console.log(`Knowledge Base Ready! Loaded ${totalEntries} Q&A entries, ${jokeList.length} jokes, and ${funFactsList.length} fun facts.`);
+                
+                if (failedFiles.length > 0) {
+                    console.warn(`Warning: Failed to load ${failedFiles.length} files. Check console for details.`);
+                }
+                
+                const starters = [
+                    "Tell me a joke", 
+                    "Give me a fun fact", 
+                    "What is 2+2?", 
+                    "What is the capital of France?" 
+                ]; 
+                
+                createWelcomeView(starters); 
+                enableUI();
+            }
+
+        } catch (error) {
+            console.error("CRITICAL ERROR during knowledge base initialization:", error);
+            enableUI(); 
+        } finally {
+            if (statusMessageElement) {
+                statusMessageElement.remove();
+            }
+        }
+    }
+    
+    function useSuggestedQuestion(suggestedQuery) {
+        addUserMessage(suggestedQuery);
+        showThinkingMessage();
+
+        setTimeout(() => {
+            if (allQandA.hasOwnProperty(suggestedQuery)) {
+                let answer = allQandA[suggestedQuery];
+                answer = addEmojisToText(answer); 
+                
+                const qaIndex = questionKeys.indexOf(suggestedQuery);
+                addBotResponse(suggestedQuery, answer, '', false, qaIndex);
+
+            } else {
+                performSearch(suggestedQuery);
+            }
+        }, 100);
+        
+        queryInput.value = '';
+        queryInput.blur(); 
+    }
+
+
+    function handleAnotherRequest() {
+        showThinkingMessage();
+        
+        let newContent = '';
+        let newQuestion = '';
+        
+        switch (sessionHistory.lastSource) {
+            case 'joke':
+                getRandomJoke();
+                break;
+
+            case 'fact':
+                getRandomFunFact();
+                break;
+                
+            case 'qa':
+                if (questionKeys.length === 0) {
+                     addBotResponse('Q&A Cycle:', 'Q&A list unavailable.');
+                     return;
+                }
+                
+                let nextIndex = sessionHistory.lastQAIndex + 1;
+                
+                if (nextIndex >= questionKeys.length) {
+                    nextIndex = 0;
+                    addBotResponse('Q&A Cycle:', 'Restarting Q&A list cycle.');
+                }
+                
+                newQuestion = questionKeys[nextIndex];
+                newContent = allQandA[newQuestion];
+                
+                newContent = addEmojisToText(newContent);
+                addBotResponse(newQuestion, newContent, '', false, nextIndex);
+                break;
+
+            default:
+                addBotResponse('Sorry, I don\'t know what you want "another" of. Try asking for a joke or a fun fact first!');
+                sessionHistory.lastSource = null;
+                sessionHistory.lastAnswerKey = null;
+                sessionHistory.lastQAIndex = -1;
+                break;
+        }
+    }
+
+
+    // --- Core Logic: Search Function (No Functional Change) ---
+
+    function performSearch(originalQuery) {
+        
+        if (Object.keys(allQandA).length === 0) {
+            if (originalQuery.toLowerCase().includes('joke') || originalQuery.toLowerCase().includes('fun fact')) {
+                performSearchSpecial(originalQuery);
+                return;
+            }
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot-message';
+            messageDiv.innerHTML = `<span class="a-text">The Q&A knowledge base failed to load. I can only handle jokes and fun facts.</span>`;
+            conversationHistory.appendChild(messageDiv);
+            scrollToBottom();
+            hideThinkingMessage();
+            return;
+        }
+        
+        const lowerOriginalQuery = originalQuery.toLowerCase().trim();
+        
+        // --- Check for "Another" command ---
+        const anotherCommands = ['another', 'another one', 'tell me another', 'tell me another one', 'next one', 'next'];
+        if (anotherCommands.some(cmd => lowerOriginalQuery.startsWith(cmd))) {
+            handleAnotherRequest();
+            return;
+        }
+
+        // 1. Check for Joke/Fact commands
+        if (lowerOriginalQuery.includes('joke') || lowerOriginalQuery.includes('fun fact') || lowerOriginalQuery.includes('random fact')) {
+            performSearchSpecial(originalQuery);
+            return;
+        }
+        
+        // 2. Perform Auto-Correction
+        const correctionResult = correctSpelling(originalQuery);
+        let query = correctionResult.correctedQuery;
+        let correctionNotice = correctionResult.wasCorrected ? correctionResult.correctedQuery : ''; 
+        
+        const lowerQuery = query.toLowerCase().trim();
+        
+        // --- Search Tier 1: Exact Match ---
+        if (allQandA.hasOwnProperty(query)) {
+            let answer = allQandA[query];
+            answer = addEmojisToText(answer); 
+            const qaIndex = questionKeys.indexOf(query);
+            addBotResponse(query, answer, correctionNotice, false, qaIndex); 
+            return; 
+        }
+        
+        // --- Search Tier 2: Contains Match ---
+        const containsResults = [];
+        for (const question of questionKeys) {
+            if (question.toLowerCase().includes(lowerQuery)) {
+                containsResults.push({ question: question, answer: allQandA[question] });
+            }
+        }
+        if (containsResults.length > 0) {
+            const bestResult = containsResults.sort((a, b) => a.question.length - b.question.length)[0]; 
+            let answer = bestResult.answer;
+            answer = addEmojisToText(answer); 
+            const qaIndex = questionKeys.indexOf(bestResult.question);
+            addBotResponse(bestResult.question, answer, correctionNotice, false, qaIndex);
+            return;
+        }
+        
+        // --- Search Tier 3: IMPROVED FUZZY MATCHING (Scoring) ---
+        
+        let potentialMatches = [];
+
+        for (const question of questionKeys) {
+            const score = calculateMatchScore(query, question);
+
+            if (score >= SUGGESTION_THRESHOLD) {
+                potentialMatches.push({ 
+                    question: question, 
+                    score: score,
+                    answer: allQandA[question]
+                });
+            }
+        }
+        
+        potentialMatches.sort((a, b) => b.score - a.score); 
+        
+        // Check for a HIGH MATCH SCORE (Treat as definitive answer)
+        if (potentialMatches.length > 0 && potentialMatches[0].score >= HIGH_MATCH_SCORE_THRESHOLD) {
+            const bestMatch = potentialMatches[0];
+            let answer = bestMatch.answer;
+            answer = addEmojisToText(answer); 
+            const qaIndex = questionKeys.indexOf(bestMatch.question);
+            addBotResponse(bestMatch.question, answer, correctionNotice, bestMatch.score, qaIndex); 
+            return;
+        }
+
+        // Check for Suggestions (Lower score, offer choices)
+        const topSuggestions = potentialMatches.slice(0, 3); 
+
+        if (topSuggestions.length > 0) {
+            addBotSuggestions(topSuggestions, originalQuery, correctionNotice); 
+        } 
+        
+        // --- Search Tier 4: No Results Found ---
+        else {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot-message';
+            messageDiv.innerHTML = `<span class="a-text">Could not find a strong match for **"${originalQuery}"**. Please try rephrasing your question.</span>`;
+            
+            if (correctionNotice) {
+                messageDiv.innerHTML += `<div class="correction-notice">Spelling correction attempted: *${correctionInfo}* but failed to find a match.</div>`;
+            }
+
+            conversationHistory.appendChild(messageDiv);
+            scrollToBottom();
+            hideThinkingMessage();
+            sessionHistory.lastSource = null;
+            sessionHistory.lastAnswerKey = null;
+            sessionHistory.lastQAIndex = -1;
+        }
+    }
+    
+    // Dedicated function for Joke/Fact commands 
+    function performSearchSpecial(originalQuery) {
+        const lowerOriginalQuery = originalQuery.toLowerCase().trim();
+        if (lowerOriginalQuery.includes('joke')) {
+            getRandomJoke();
+        } else if (lowerOriginalQuery.includes('fun fact') || lowerOriginalQuery.includes('random fact')) {
+            getRandomFunFact();
+        } else {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot-message';
+            messageDiv.innerHTML = `<span class="a-text">Please specify clearly: "Tell me a **joke**" or "Give me a **fun fact**."</span>`;
+            conversationHistory.appendChild(messageDiv);
+            scrollToBottom();
+            hideThinkingMessage();
+            sessionHistory.lastSource = null;
+            sessionHistory.lastAnswerKey = null;
+            sessionHistory.lastQAIndex = -1;
+        }
+    }
+
+    // --- Core Logic: Input Handling (No Change) ---
+
+    function searchFromButton(isStarter = false) {
+        const query = queryInput.value.trim();
+
+        if (query.length === 0) {
+            return;
+        }
+        
+        const lowerQuery = query.toLowerCase();
+
+        if (!isStarter && query.length < 3 && !lowerQuery.includes('joke') && !lowerQuery.includes('fun fact') && !lowerQuery.startsWith('another') && !lowerQuery.startsWith('next')) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message bot-message';
+            messageDiv.innerHTML = `<span class="a-text">Please enter at least 3 characters to search (unless it is a command like "joke" or "another").</span>`;
+            conversationHistory.appendChild(messageDiv);
+            scrollToBottom();
+            return;
+        }
+
+        addUserMessage(query); 
+        showThinkingMessage();
+        
+        setTimeout(() => {
+            const welcomeView = conversationHistory.querySelector('.welcome-view');
+            if(welcomeView) {
+                welcomeView.remove();
+            }
+            performSearch(query); 
+        }, 100); 
+        
+        queryInput.value = '';
+    }
+
+    function handleQueryInput(event) {
+        if (event.key === 'Enter') {
+            searchFromButton();
+        }
+    }
+
+    // Load the knowledge base when the page loads
+    document.addEventListener('DOMContentLoaded', loadKnowledgeBase);
+</script>
+
+</body>
+</html>
